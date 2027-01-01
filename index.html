@@ -1,0 +1,296 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>LOCK IN | Workout Tracker</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#f4f6fa;font-family:Arial,sans-serif}
+header{padding:25px 20px;background:#111d30;border-bottom:1px solid #293950}
+header h1{margin:0;font-size:30px;letter-spacing:3px}
+header span{color:#b8f36b}
+header p{color:#9aabc2;margin-bottom:0}
+main{max-width:850px;margin:auto;padding:20px}
+nav{display:flex;gap:8px;overflow-x:auto;margin-bottom:20px}
+button{background:#1b2a40;color:white;border:1px solid #35465d;padding:12px 15px;border-radius:10px;cursor:pointer;font-weight:bold}
+button.active,.green{background:#b8f36b;color:#111d12;border:0}
+section{display:none}
+section.active{display:block}
+.card{background:#142137;border:1px solid #293950;border-radius:15px;padding:18px;margin-bottom:15px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:#142137;padding:15px;border-radius:12px}
+.stat small{color:#9aabc2}
+.stat h2{margin-bottom:0;color:#b8f36b}
+h2{font-size:20px}
+label{display:block;color:#aab9cd;font-size:13px;margin-top:12px}
+input,select,textarea{width:100%;padding:12px;margin-top:6px;background:#0b1628;color:white;border:1px solid #35465d;border-radius:9px;font-size:15px}
+textarea{resize:vertical}
+form button{margin-top:15px;width:100%}
+.timer{text-align:center;padding:25px}
+#clock{font-size:65px;font-weight:bold;margin:20px 0;color:#b8f36b}
+#phase{color:#b8f36b;font-weight:bold;letter-spacing:2px}
+.progress{height:10px;background:#293950;border-radius:10px;overflow:hidden;margin:15px 0}
+#bar{height:100%;width:0;background:#b8f36b}
+.entry{padding:12px 0;border-bottom:1px solid #35465d}
+.entry small{color:#9aabc2}
+.muted{color:#9aabc2}
+.day{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #35465d}
+@media(max-width:500px){.stats{gap:6px}.stat{padding:10px}.stat h2{font-size:19px}main{padding:13px}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>LOCK<span>IN</span></h1>
+<p>Your training journey starts here.</p>
+</header>
+
+<main>
+<div class="stats">
+<div class="stat"><small>WORKOUTS</small><h2 id="total">0</h2></div>
+<div class="stat"><small>THIS WEEK</small><h2 id="weekly">0</h2></div>
+<div class="stat"><small>DISTANCE</small><h2 id="distance">0 km</h2></div>
+</div>
+
+<nav style="margin-top:20px">
+<button class="active" onclick="show('home',this)">Home</button>
+<button onclick="show('log',this)">Log workout</button>
+<button onclick="show('timer',this)">Run timer</button>
+<button onclick="show('history',this)">History</button>
+<button onclick="show('plan',this)">My plan</button>
+</nav>
+
+<section id="home" class="active">
+<div class="card">
+<h2>Today's mission</h2>
+<p class="muted">Keep showing up. Progress takes consistency.</p>
+<h3>Running intervals</h3>
+<p>5 min warm-up walk</p>
+<p>2 min gentle jog + 2 min walk</p>
+<p>Repeat up to 5 rounds</p>
+<p>5 min cool-down walk</p>
+<button class="green" onclick="show('timer',document.querySelectorAll('nav button')[2])">Start running timer</button>
+</div>
+<div class="card">
+<h2>5K goal</h2>
+<p id="goal">0 / 5 km</p>
+<div class="progress"><div id="bar"></div></div>
+<p class="muted">Your total logged running distance.</p>
+</div>
+</section>
+
+<section id="log">
+<div class="card">
+<h2>Log a workout</h2>
+<form id="workoutForm">
+<label>Workout type</label>
+<select id="type">
+<option>Running</option>
+<option>Football</option>
+<option>Upper body</option>
+<option>Full body</option>
+<option>Walking</option>
+<option>Other</option>
+</select>
+<label>Date</label>
+<input type="date" id="date" required>
+<label>Duration (minutes)</label>
+<input type="number" id="duration" min="1" placeholder="30">
+<label>Distance (km)</label>
+<input type="number" id="km" min="0" step="0.01" placeholder="Optional">
+<label>Running rounds completed</label>
+<input type="number" id="rounds" min="0" max="5" placeholder="0 to 5">
+<label>How did it feel?</label>
+<select id="feeling">
+<option>Good</option>
+<option>Okay</option>
+<option>Hard</option>
+<option>Very hard</option>
+</select>
+<label>Notes</label>
+<textarea id="notes" rows="3" placeholder="How did your breathing and legs feel?"></textarea>
+<button class="green" type="submit">SAVE WORKOUT</button>
+</form>
+</div>
+</section>
+
+<section id="timer">
+<div class="card timer">
+<div id="phase">READY</div>
+<div id="clock">05:00</div>
+<p id="round">5-minute warm-up walk</p>
+<div class="progress"><div id="timerbar"></div></div>
+<button class="green" onclick="startTimer()">START</button>
+<button onclick="pauseTimer()">PAUSE</button>
+<button onclick="resetTimer()">RESET</button>
+<p class="muted">5 min warm-up, 5 rounds of 2 min jogging and 2 min walking, then 5 min cool-down.</p>
+</div>
+</section>
+
+<section id="history">
+<div class="card">
+<h2>Workout history</h2>
+<div id="entries"></div>
+<button onclick="exportCSV()">Export workout data</button>
+</div>
+</section>
+
+<section id="plan">
+<div class="card">
+<h2>My weekly plan</h2>
+<div class="day"><b>Monday</b><span>Running</span></div>
+<div class="day"><b>Tuesday</b><span>Running + upper body</span></div>
+<div class="day"><b>Wednesday</b><span>Running</span></div>
+<div class="day"><b>Thursday</b><span>Running + upper body</span></div>
+<div class="day"><b>Friday</b><span>Running</span></div>
+<div class="day"><b>Saturday</b><span>30-minute walk</span></div>
+<div class="day"><b>Sunday</b><span>Rest</span></div>
+</div>
+<div class="card">
+<h2>Upper-body exercises</h2>
+<p>Push-ups: 2 × 6–8</p>
+<p>Shoulder taps: 2 sets</p>
+<p>Superman hold: 3 × 20 seconds</p>
+<p>Plank: 2 × 20–30 seconds</p>
+<p>Glute bridges: 2 × 12</p>
+<p>Calf raises: 2 × 15</p>
+</div>
+</section>
+</main>
+
+<script>
+let workouts=JSON.parse(localStorage.getItem("lockinWorkouts")||"[]");
+
+function save(){localStorage.setItem("lockinWorkouts",JSON.stringify(workouts));render()}
+
+function show(id,button){
+document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+if(button)button.classList.add("active");
+}
+
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+
+document.getElementById("workoutForm").addEventListener("submit",function(e){
+e.preventDefault();
+workouts.push({
+id:Date.now(),
+type:document.getElementById("type").value,
+date:document.getElementById("date").value,
+duration:document.getElementById("duration").value,
+km:document.getElementById("km").value,
+rounds:document.getElementById("rounds").value,
+feeling:document.getElementById("feeling").value,
+notes:document.getElementById("notes").value
+});
+save();
+this.reset();
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+show("history",document.querySelectorAll("nav button")[3]);
+});
+
+function render(){
+let totalDistance=workouts.reduce((a,w)=>a+(Number(w.km)||0),0);
+let monday=new Date();
+monday.setHours(0,0,0,0);
+monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+let weekly=workouts.filter(w=>new Date(w.date+"T12:00:00")>=monday).length;
+
+document.getElementById("total").textContent=workouts.length;
+document.getElementById("weekly").textContent=weekly;
+document.getElementById("distance").textContent=totalDistance.toFixed(2)+" km";
+document.getElementById("goal").textContent=totalDistance.toFixed(2)+" / 5 km";
+document.getElementById("bar").style.width=Math.min(100,totalDistance/5*100)+"%";
+
+let sorted=[...workouts].reverse();
+document.getElementById("entries").innerHTML=sorted.length?sorted.map(w=>`
+<div class="entry">
+<b>${escapeHTML(w.type)}</b>
+<br><small>${escapeHTML(w.date)} · ${w.duration||"—"} min · ${w.km||0} km · ${escapeHTML(w.feeling)}</small>
+<p>${escapeHTML(w.notes)}</p>
+<button onclick="deleteWorkout(${w.id})">Delete</button>
+</div>`).join(""):"<p class='muted'>No workouts logged yet.</p>";
+}
+
+function escapeHTML(value){
+return String(value||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function deleteWorkout(id){
+if(confirm("Delete this workout?")){
+workouts=workouts.filter(w=>w.id!==id);
+save();
+}
+}
+
+function exportCSV(){
+let rows=[["Date","Workout","Duration","Distance","Rounds","Feeling","Notes"],...workouts.map(w=>[w.date,w.type,w.duration,w.km,w.rounds,w.feeling,w.notes])];
+let csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+let a=document.createElement("a");
+a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+a.download="lock-in-workouts.csv";
+a.click();
+URL.revokeObjectURL(a.href);
+}
+
+const phases=[
+["WARM UP WALK",300],
+["JOG",120],["WALK",120],
+["JOG",120],["WALK",120],
+["JOG",120],["WALK",120],
+["JOG",120],["WALK",120],
+["JOG",120],["WALK",120],
+["COOL DOWN WALK",300]
+];
+let index=0,remaining=300,timer=null;
+
+function displayTimer(){
+document.getElementById("phase").textContent=phases[index][0];
+document.getElementById("clock").textContent=
+String(Math.floor(remaining/60)).padStart(2,"0")+":"+
+String(remaining%60).padStart(2,"0");
+document.getElementById("round").textContent=
+index===0?"Warm up for 5 minutes":
+index===11?"Cool down for 5 minutes":
+"Interval "+Math.ceil(index/2)+" of 5";
+document.getElementById("timerbar").style.width=
+((index*1+(1-remaining/phases[index][1]))/phases.length*100)+"%";
+}
+
+function startTimer(){
+if(timer)return;
+timer=setInterval(()=>{
+remaining--;
+if(remaining<=0){
+index++;
+if(index>=phases.length){
+pauseTimer();
+document.getElementById("phase").textContent="SESSION COMPLETE";
+document.getElementById("clock").textContent="DONE";
+document.getElementById("round").textContent="Great work. Remember to log your workout!";
+return;
+}
+remaining=phases[index][1];
+}
+displayTimer();
+},1000);
+}
+
+function pauseTimer(){clearInterval(timer);timer=null}
+
+function resetTimer(){
+pauseTimer();
+index=0;
+remaining=300;
+displayTimer();
+}
+
+render();
+displayTimer();
+</script>
+</body>
+</html>
